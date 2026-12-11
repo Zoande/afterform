@@ -1,9 +1,30 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#181815"><title>AFTERFORM · Surface Expedition</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%231a1b18'/%3E%3Cpath d='M10 48 32 9 54 48H42L32 29 22 48Z' fill='%23d2b58a'/%3E%3C/svg%3E"></head>
-<body><main id="game">
-<canvas id="view" aria-label="First-person expedition landscape"></canvas>
-<svg id="injury" viewBox="0 0 1000 562" preserveAspectRatio="none" aria-hidden="true"></svg>
-<div id="hud" hidden><div id="bar" aria-label="Hotbar"></div></div>
-<section id="panel" class="panel" hidden><header><div><h2 id="paneltitle"></h2></div><button id="close" aria-label="Close panel">×</button></header><div id="panelbody"></div></section>
-<div id="toast" role="status"></div><div id="fatal" hidden role="alert"></div></main><script type="module" src="/src/main.ts"></script></body></html>
-
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#181815" />
+    <title>AFTERFORM · Surface Expedition</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%231a1b18'/%3E%3Cpath d='M10 48 32 9 54 48H42L32 29 22 48Z' fill='%23d2b58a'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <main id="game">
+      <canvas id="view" aria-label="First-person expedition landscape"></canvas>
+      <svg id="injury" viewBox="0 0 1000 562" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div id="hud" hidden><div id="bar" aria-label="Hotbar"></div></div>
+      <section id="panel" class="panel" hidden>
+        <header>
+          <div><h2 id="paneltitle"></h2></div>
+          <button id="close" aria-label="Close panel">×</button>
+        </header>
+        <div id="panelbody"></div>
+      </section>
+      <div id="toast" role="status"></div>
+      <div id="fatal" hidden role="alert"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
