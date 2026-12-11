@@ -53,7 +53,13 @@ export function solve(world:World,all:Built[],feet:Vec,intent:Intent){
   for(const b of all){
     const joint=obj.support.kind==='joint'&&obj.support.parent===b.id
     if(joint && Math.cos(obj.yaw-b.yaw)*(obj.support.kind==='joint'?obj.support.socket:0)<-.91)return result('Wall folds through its support')
-    if(overlap(obj,b,joint?.115:.055))return result('Occupied space')
+    const corner=part==='wall'&&b.part==='wall'&&[-2,2].some(u=>[-2,2].some(v=>{
+      const a=point(obj,u,0),q=point(b,v,0)
+      return Math.hypot(a[0]-q[0],a[1]-q[1],a[2]-q[2])<.06
+    }))
+    // Perpendicular panel ends overlap by half their thickness at a shared deck corner.
+    const tolerance=corner&&Math.abs(Math.cos(obj.yaw-b.yaw))<.55?.17:joint?.115:.055
+    if(overlap(obj,b,tolerance))return result('Occupied space')
   }
   for(const p of [...corners,obj.pos])if(caveBlocked(p[0],p[1],p[2]))return result('Cave wall')
   return result()

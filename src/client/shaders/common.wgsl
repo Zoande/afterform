@@ -2,7 +2,7 @@ struct Frame {
   eye: vec4f, right: vec4f, up: vec4f, forward: vec4f,
   sun: vec4f, air: vec4f, optics: vec4f, film: vec4f,
   control: vec4f, torch: vec4f, shadowCenter: vec4f, detail: vec4f,
-  lights: array<vec4f, 6>,
+  lights: array<vec4f, 6>, colonies: array<vec4f, 2>,
 }
 @group(0) @binding(0) var<uniform> g:Frame;
 fn hash2(p:vec2f)->f32{

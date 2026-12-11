@@ -61,19 +61,52 @@ export function geometry(kind:Model,variant=0,low=false):Mesh{
         sweep(b,9,low?5:9,m.bone,branch,t=>.24*(1-t)**.8+.012,.14)
         if(!low)for(let j=0;j<2;j++){const v=branch(.45+j*.24);sweep(b,6,5,m.bark,t=>add(v,[Math.cos(a+.9)*t*.7,t*(1+t)*.62,Math.sin(a+.9)*t*.7]),t=>.10*(1-t)+.009)}
       }
+      if(V>=1){
+        // Suture-like bridges between two axial tendons form a slitted, tilted crown.
+        for(let l=0;l<(V===3?3:2);l++){
+          const start=stalk(.36+l*.12),a=V*1.7+l*2.37,axis:Vec=[Math.cos(a),0,Math.sin(a)]
+          const tendon=(t:number,bend:number):Vec=>add(start,add(mul(axis,(1.14*t+Math.sin(t*Math.PI)*bend)),[Math.sin(t*3.5)*.24,t*(3.25+V*.24),0]))
+          sweep(b,12,low?5:8,m.bark,t=>tendon(t,1.14),t=>.12*(1-t)+.025,.18)
+          sweep(b,12,low?5:8,m.bone,t=>tendon(t,-.31),t=>.13*(1-t)+.025,.17)
+          for(let k=1;k<=(low?4:9);k++){const f=k/(low?5:10),v=tendon(f,-.31),w=tendon(Math.min(.97,f+.075),1.14)
+            sweep(b,4,4,m.vein,t=>add(add(v,mul(sub(w,v),t)),[0,-Math.sin(t*Math.PI)*.17,0]),t=>.024+.028*Math.sin(t*Math.PI),.07,.75)}
+        }
+      }
       if(!low)for(let j=0;j<6;j++){const a=j*TAU/6;sweep(b,16,5,m.vein,t=>{const r=.10+.48*(1-t)**1.4;return add(stalk(t),[Math.cos(a+t*3)*r,0,Math.sin(a+t*3)*r])},t=>.046*(1-t)+.012)}
     }
-  }else if(kind==='spore'||kind==='sac'||kind==='lumen'){
-    const count=kind==='lumen'?11:kind==='sac'?3:4
-    for(let j=0;j<count;j++){
-      const a=j*2.4,r=j===0?0:rng()*(kind==='lumen'?1.65:1),x=Math.cos(a)*r,z=Math.sin(a)*r
-      const h=(kind==='lumen'?.55:kind==='sac'?2.15:4.7)*(.55+rng()*.7), width=h*(kind==='sac'?.37:.18)
+  }else if(kind==='lumen'){
+    // Low colonial cups grow from one creeping runner; a warm-dark throat sits inside each lip.
+    for(let j=0;j<(low?6:11);j++){
+      const a=j*2.399+V,r=rng()*1.55,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.22+rng()*.52
+      const centre=(t:number):Vec=>[x+t*t*Math.cos(a)*.12,h*t-.09,z+t*t*Math.sin(a)*.12]
+      sweep(b,7,9,m.bark,centre,t=>.055+.16*t**2,.22,.75,j)
+      const lip=centre(1),pts:Vec[]=[]
+      for(let k=0;k<=13;k++){const a=k/13*TAU;pts.push(add(lip,[Math.cos(a)*.20,.025*Math.sin(a*3+V),Math.sin(a)*.15]))}
+      b.tube(pts,pts.map(()=>.024),5,m.lumen,.10)
+      sweep(b,4,8,m.lumen,t=>add(lip,[.02*Math.sin(t*5),-.11+t*.095,0]),t=>.033*(1.-t)+.015)
+      if(!low)sweep(b,6,5,m.vein,t=>[x*t,.015+.035*Math.sin(t*3),z*t+.1*Math.sin(t*4)],t=>.024+.025*t)
+    }
+  }else if(kind==='spore'){
+    const h=3.1+V*.5
+    for(let j=0;j<(low?3:5);j++){
+      const a=j*2.4,r=j===0?0:.35+rng()*.6,x=Math.cos(a)*r,z=Math.sin(a)*r,H=h*(.68+rng()*.67)
+      const curve=(t:number):Vec=>[x+Math.cos(a+.6)*t*t*.83,H*t-.18,z+Math.sin(a+.6)*t*t*.83]
+      sweep(b,16,S,m.bark,curve,t=>.22+.33*t**2+.10*Math.sin(t*10+j)*t,.3,.76,j)
+      // Nested, incomplete gill flanges climb the reproductive column in a spiral.
+      for(let k=0;k<(low?4:9);k++){
+        const f=.28+k/(low?6:12),at=curve(f),angle=a+k*.83,L=(.34+.44*f)
+        sweep(b,9,low?4:7,m.cloth,t=>add(at,[Math.cos(angle+t*2.9)*L*(.37+.63*Math.sin(t*Math.PI)),.32*t+.18*Math.sin(t*3.1),Math.sin(angle+t*2.9)*L*(.37+.63*Math.sin(t*Math.PI))]),t=>.025+.14*Math.sin(t*Math.PI),.18,.37,j)
+      }
+    }
+  }else if(kind==='sac'){
+    for(let j=0;j<3;j++){
+      const a=j*2.4,r=j===0?0:rng(),x=Math.cos(a)*r,z=Math.sin(a)*r,h=2.15*(.55+rng()*.7),width=h*.37
       const curve=(t:number):Vec=>[x+t*t*Math.cos(a+.4)*h*.19,h*t-.10,z+t*t*Math.sin(a+.4)*h*.19]
       const radius=(t:number)=>width*(.12*(1-t)+.08+Math.max(0,Math.sin(Math.PI*Math.max(0,(t-.41)/.59)))**.78)
-      sweep(b,14,S,kind==='lumen'?m.lumen:kind==='spore'?m.cloth:m.sac,curve,radius,.34,.81,V+j)
+      sweep(b,14,S,m.sac,curve,radius,.34,.81,V+j)
       if(!low)for(let k=0;k<7;k++){
         const theta=k*TAU/7
-        sweep(b,10,4,kind==='lumen'?m.bone:m.vein,t=>{const u=.32+.67*t,p=curve(u),rad=radius(u);return add(p,[Math.cos(theta+t*.55)*rad,.015,Math.sin(theta+t*.55)*rad*.83])},t=>.018+.016*Math.sin(t*Math.PI))
+        sweep(b,10,4,m.vein,t=>{const u=.32+.67*t,p=curve(u),rad=radius(u);return add(p,[Math.cos(theta+t*.55)*rad,.015,Math.sin(theta+t*.55)*rad*.83])},t=>.018+.016*Math.sin(t*Math.PI))
       }
     }
   }else if(kind==='rib'){
@@ -84,10 +117,16 @@ export function geometry(kind:Model,variant=0,low=false):Mesh{
   }else if(kind==='arch'){
     // A broad eroded buttress carries an asymmetrical span; offset fins reveal its thickness.
     for(let j=0;j<5;j++)sweep(b,36,14,m.shale,t=>{
-      const a=t*Math.PI;return [28*Math.cos(a)+4*Math.sin(a*2)+j*.66,-3+39*Math.sin(a)**.84+j*.55,Math.sin(a*2.5)*4+j*1.25]
-    },t=>(1.2+5.9*Math.abs(Math.cos(t*Math.PI))**3)*(1+.18*Math.sin(t*37+j)),.29,.95,j)
+      const a=t*Math.PI;return [28*Math.cos(a)+7*Math.sin(a*2)+j*.66,-3+37*Math.sin(a)**.79+3.1*Math.sin(a*3.7)*Math.sin(a)+j*.55,Math.sin(a*2.5)*4+j*1.25]
+    },t=>(1.05+6.6*Math.abs(Math.cos(t*Math.PI))**3+1.8*Math.exp(-((t-.68)**2)/.013))*(1+.18*Math.sin(t*37+j)),.29,.95,j)
     for(let j=0;j<8;j++){const side=j%2===0?-1:1,x=side*(21+rng()*13),h=8+rng()*17
       sweep(b,12,10,m.shale,t=>[x-side*t*2,-2+t*h,4+rng()*.36+j*.45],t=>(3.5*(1-t)**.6+.32)*(1+.09*Math.sin(t*37)),.38)}
+  }else if(kind==='gravel'){
+    // A wind-sorted patch of lenticular mineral fragments. The origin is at soil level.
+    for(let j=0;j<7;j++){
+      const x=(rng()-.5)*1.8,z=(rng()-.5)*1.3,r=.045+rng()**2*.23,h=r*(.45+rng()*.52)
+      sweep(b,3,6,m.shale,t=>[x+t*r*.23,h*(t-.15),z],t=>r*(.58+.42*Math.sin(t*3.1)),.36,.62,j)
+    }
   }else if(kind==='mesa'||kind==='rock'){
     const huge=kind==='mesa',count=huge?7:3
     for(let j=0;j<count;j++){
@@ -101,6 +140,10 @@ export function geometry(kind:Model,variant=0,low=false):Mesh{
       const p:Vec=[Math.cos(a)*r,Math.sin(a)*(r*.86)-.42,z+Math.sin(j*.77)*.51]
       const i=b.vertex(p,norm([-Math.cos(a),-Math.sin(a),.12*Math.cos(k)]),m.shale,.74+.16*hash(k,j,11))
       if(k<rings-1&&j<sides-1)b.quad(i,i+1,i+sides+1,i+sides)
+    }
+    for(let j=0;j<25;j++){
+      const a=.1+rng()*2.9,z=-9+rng()*15,r=5.28,x=Math.cos(a)*r,y=Math.sin(a)*r*.85-.4
+      sweep(b,6,8,m.shale,t=>[x+Math.cos(a)*(.1+t*.3),y+Math.sin(a)*t*.25,z+2.6*t],t=>.18+.34*Math.sin(Math.PI*t),.47,.65,j)
     }
     b.box(0,2,-10.4,11,6,1,m.shale)
     for(let j=0;j<22;j++){const a=j/21*Math.PI,r=5.55,x=Math.cos(a)*r,y=Math.sin(a)*r*.86-.55

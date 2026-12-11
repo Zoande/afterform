@@ -46,8 +46,14 @@ export function landmarks(c:GenConfig):Spawn[]{
     ['cave-light','lumen',-2.7,-8,.75,.2,0],['trench-light','lumen',-179,44,1.35,.8,2],
     ['study-tree','tree',165,54,1.65,.3,2],['study-spores','spore',157,51,1.3,1,1]
   ]
+  // The survey route crosses a windbreak of mature, multi-stemmed growths.
+  for(let i=0;i<20;i++){
+    const x=146+hash(i,32,c.seed)*40,z=62+hash(i,33,c.seed)*43
+    rows.push(['windbreak-'+i,i%5===0?'spore':'tree',x,z,(.95+hash(i,34,c.seed)*.95)*c.scale,hash(i,35,c.seed)*6.28,i%4])
+  }
   for(let i=0;i<32;i++){
-    const a=i/32*Math.PI*2, r=185+hash(i,8,c.seed)*175
+    const a=i/32*Math.PI*2;let r=220+hash(i,8,c.seed)*175
+    if(Math.hypot(Math.sin(a)*r-163,Math.cos(a)*r-46)<80||Math.hypot(Math.sin(a)*r+179,Math.cos(a)*r-38)<65)r+=90
     rows.push(['butte-'+i,'mesa',Math.sin(a)*r,Math.cos(a)*r,.55+hash(i,9,c.seed)*1.9,a,i%4])
   }
   return rows.map(([id,kind,x,z,size,yaw,variant])=>({id:c.seed+':'+GEN+':site:'+id,kind,pos:[x,ground(x,z,c),z],size,yaw,variant}))
@@ -69,6 +75,15 @@ export function spawns(cx:number,cz:number,c:GenConfig):Spawn[]{
     result.push({id:[c.seed,GEN,cx,cz,i,j].join(':'),pos:[x,ground(x,z,c),z],kind,size,yaw:r(8)*6.283,variant:Math.floor(r(9)*4)})
   }
   return result
+}
+export function gravel(cx:number,cz:number,c:GenConfig):Spawn[]{
+  const out:Spawn[]=[]
+  for(let i=0;i<115;i++){
+    const r=(k:number)=>hash(cx*127+i,cz*181,c.seed+372+k)
+    const x=(cx+r(0))*CHUNK,z=(cz+r(1))*CHUNK
+    if(noise(x*.065,z*.065,c.seed+93)<.36)continue
+    out.push({id:[c.seed,GEN,cx,cz,'grit',i].join(':'),pos:[x,ground(x,z,c)-.018,z],kind:'gravel',size:.42+r(2)*1.25,yaw:r(3)*6.28,variant:i%4})
+  }return out
 }
 export class World {
   readonly sites:Spawn[]; private chunks=new Map<string,Spawn[]>()

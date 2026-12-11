@@ -19,9 +19,15 @@
   let k=f32(i);let wind=g.eye.w*(.14+g.air.z*3.5);
   let drift=vec3f(wind,sin(g.eye.w*.32+k)*.45,-wind*.24);
   let cell=vec3f(hash2(vec2f(k,2)),hash2(vec2f(k,4)),hash2(vec2f(k,6)))*26.;
-  let p=g.eye.xyz+fract((cell+drift-g.eye.xyz)/26.+.5)*26.-13.;
+  var p=g.eye.xyz+fract((cell+drift-g.eye.xyz)/26.+.5)*26.-13.;
   let uv=vec2f(f32((v<<1u)&2u),f32(v&2u));
-  let d=(uv-.5)*(.009+.032*g.air.z);
+  var diameter=.009+.032*g.air.z;
+  if(i>=1024u){
+    let colony=g.colonies[(i-1024u)/96u];let phase=fract(g.eye.w*.12+hash2(vec2f(k,7)));
+    p=colony.xyz+vec3f((cell.x/26.-.5)*phase*3.+phase*1.4,2.1+phase*.85+(cell.y/26.-.5)*1.3,(cell.z/26.-.5)*phase*3.)*colony.w;
+    diameter=.021*sin(phase*3.14159)*colony.w;
+  }
+  let d=(uv-.5)*diameter;
   return Full(project(p+g.right.xyz*d.x*(1.+g.air.z*3.)+g.up.xyz*d.y),uv);
 }
 @fragment fn dust(f:Full)->@location(0) vec4f{

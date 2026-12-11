@@ -1,6 +1,6 @@
 import './style.css'
 import {add,clamp,heading,mix,mul,type Vec} from './core/math'
-import {SITES,World,biomes,defaultGen,region,type GenConfig} from './generation/world'
+import {SITES,defaultGen} from './generation/world'
 import {Simulation,fresh,TICK,LocalTransport,idle,type Action,type State} from './shared/simulation'
 import type {Intent,Part} from './shared/building'
 import {give,items,type Item} from './shared/inventory'
@@ -14,9 +14,9 @@ type Panel=''|'inventory'|'developer'|'death'
 const canvas=by<HTMLCanvasElement>('view'),body=by('panelbody'),audio=new FieldAudio(),injury=new Injury(document.querySelector<SVGSVGElement>('#injury')!)
 const keys=new Set<string>(),bar=by('bar'),hud=by('hud')
 let sim=new Simulation(),net=new LocalTransport(sim),p=sim.join('surveyor'),seq=p.seq,gpu:Renderer
-let view:Panel='',started=false,ready=false,halt=false,yaw=0,pitch=0,prev:Vec=[...p.pos],jump=false,angle=0,stack=false,free=false,freePos:Vec=[0,0,0],selected=-1,split=false,packKey='Tab',reduced=false
-let settings:Settings={...defaults},toastTimer=0,frameCount=0,frameTime=0,fps=0,lastZone='',barKey='',lastHUD=0,lastSave=0,acc=0,last=0,sessionTime=0
-let saving:Promise<void>=Promise.resolve(),changing=false,flySpeed=12
+let view:Panel='',started=false,halt=false,yaw=0,pitch=0,prev:Vec=[...p.pos],jump=false,angle=0,stack=false,free=false,freePos:Vec=[0,0,0],selected=-1,split=false,packKey='Tab',reduced=false
+let settings:Settings={...defaults},toastTimer=0,frameCount=0,frameTime=0,fps=0,barKey='',lastHUD=0,lastSave=0,acc=0,last=0,sessionTime=0
+const flySpeed=12;let saving:Promise<void>=Promise.resolve(),changing=false
 const cached=(key:string)=>{try{return JSON.parse(localStorage.getItem('afterform.'+key)??'null')}catch{return null}}
 const keep=(k:string,v:unknown)=>localStorage.setItem('afterform.'+k,JSON.stringify(v))
 settings=readSettings(cached('optics'));reduced=cached('reduced')===true
@@ -26,7 +26,7 @@ function fatal(text:string){halt=true;by('fatal').hidden=false;by('fatal').textC
 function cmd(action:Action){return net.send({player:p.id,seq:++seq,action})}
 function save(){if(!started)return saving;const snapshot=net.snapshot();saving=saving.catch(()=>{}).then(()=>storage.save(snapshot)).catch(e=>{notice('Save failed · '+e.message);throw e});return saving}
 function saveSoon(){if(started)void save().catch(()=>{})}
-function setWorld(s:State){sim=new Simulation(s);net=new LocalTransport(sim);p=sim.join('surveyor');seq=p.seq;yaw=p.yaw;pitch=p.pitch;prev=[...p.pos];barKey='';lastZone=''}
+function setWorld(s:State){sim=new Simulation(s);net=new LocalTransport(sim);p=sim.join('surveyor');seq=p.seq;yaw=p.yaw;pitch=p.pitch;prev=[...p.pos];barKey=''}
 function clearInput(){keys.clear();jump=false;if(started&&!p.dead)cmd({type:'input',input:{...idle(),yaw,pitch}})}
 function release(){clearInput();if(document.pointerLockElement===canvas)document.exitPointerLock()}
 function lock(){if(!started||view||p.dead||halt)return;const req=canvas.requestPointerLock?.();if(req)req.catch(()=>{})}
@@ -125,7 +125,7 @@ function render(alpha:number){
 }
 function frame(now:number){
   if(halt)return;const realDt=(now-(last||now))/1000,dt=Math.min(.18,realDt);last=now;sessionTime+=dt
-  frameTime+=realDt;frameCount++;if(frameTime>=1){fps=frameCount/frameTime;frameCount=0;frameTime=0}
+  frameTime+=realDt;if(frameTime>=1){fps=(gpu.presented-frameCount)/frameTime;frameCount=gpu.presented;frameTime=0}
   if(started&&!changing){
     const active=!view&&!p.dead, f=+keys.has('KeyW')-+keys.has('KeyS'),s=+keys.has('KeyD')-+keys.has('KeyA'),run=keys.has('ShiftLeft')||keys.has('ShiftRight')
     if(active){yaw+=(+keys.has('ArrowRight')-+keys.has('ArrowLeft'))*dt*1.35;pitch=clamp(pitch+(+keys.has('ArrowUp')-+keys.has('ArrowDown'))*dt*1.1,-1.45,1.45)}
@@ -142,7 +142,7 @@ async function boot(){
   try{
     const seed=cached('seed')||defaultGen.seed,state=await storage.load(seed)
     setWorld(state??fresh({...defaultGen,seed}));gpu=await Renderer.create(canvas,fatal)
-    started=true;ready=true;hud.hidden=false
+    started=true;hud.hidden=false
     if(p.dead){document.body.classList.add('dead');openPanel('death')}
     updateHUD(performance.now());requestAnimationFrame(frame)
   }catch(e){fatal(e instanceof Error?e.message:String(e))}

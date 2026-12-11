@@ -33,15 +33,17 @@ fn shadowAt(p:vec3f,n:vec3f)->f32{
   let lamina=smoothstep(.35,.91,sin(stratum*3.1))*.50+smoothstep(.85,1.,sin(stratum*9.))*.17;
   var albedo=vec3f(.39,.228,.155);var emissive=vec3f(0);var sheen=0.;
   if(mat==0){
-    let silt=mix(vec3f(.30,.155,.106),vec3f(.59,.398,.248),smoothstep(.26,.75,mineral));
+    let silt=mix(vec3f(.275,.18,.143),vec3f(.55,.414,.304),smoothstep(.26,.75,mineral));
     albedo=mix(silt,vec3f(.39,.363,.203),growth*.76);
     albedo=mix(albedo,vec3f(.22,.255,.245),trench*.82);
     let seams=abs(fract(p.y*.97+p.x*.043+p.z*.019+broad*.49)-.5);
     albedo*=.76+.32*broad+.23*grit+.18*smoothstep(.02,.13,seams);
     albedo+=vec3f(.10,.08,.052)*smoothstep(.64,.8,mineral)*smoothstep(.45,.7,grit);
+    let ripple=sin(p.x*3.4+p.z*1.6+broad*11.)*.5+.5;
+    albedo*=1.-.085*(1.-smoothstep(.0,.13,seams))-.047*ripple*(1.-smoothstep(8.,40.,dist));
     n=normalize(n+vec3f((grit-.5)*.24,0,(fine-.5)*.2)*exp(-dist*.019));
   }else if(mat==1){
-    albedo=mix(vec3f(.234,.145,.116),vec3f(.49,.339,.232),broad*.86+lamina*.36);
+    albedo=mix(vec3f(.218,.159,.131),vec3f(.47,.35,.27),broad*.86+lamina*.36);
     albedo*=.82+.24*grit+.23*lamina;albedo=mix(albedo,vec3f(.23,.257,.256)*(.7+broad*.48),trench*.75);
   }else if(mat==2){
     albedo=mix(vec3f(.31,.212,.158),vec3f(.66,.546,.365),broad*.85+grit*.15);
