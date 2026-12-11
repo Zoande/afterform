@@ -52,7 +52,8 @@ export function solve(world:World,all:Built[],feet:Vec,intent:Intent){
   if(contains(obj,feet[0],feet[2],.32)&&obj.pos[1]<feet[1]+1.8&&obj.pos[1]+d[1]>feet[1]+.05)return result('Leave room for yourself')
   for(const b of all){
     const joint=obj.support.kind==='joint'&&obj.support.parent===b.id
-    if(overlap(obj,b,joint?.24:.055))return result('Occupied space')
+    if(joint && Math.cos(obj.yaw-b.yaw)*(obj.support.kind==='joint'?obj.support.socket:0)<-.91)return result('Wall folds through its support')
+    if(overlap(obj,b,joint?.115:.055))return result('Occupied space')
   }
   for(const p of [...corners,obj.pos])if(caveBlocked(p[0],p[1],p[2]))return result('Cave wall')
   return result()

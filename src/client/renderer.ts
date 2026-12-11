@@ -41,7 +41,7 @@ export class Renderer {
   private shadow:GPUTexture;private shadowView:GPUTextureView;private color?:GPUTexture;private depth?:GPUTexture;private colorView!:GPUTextureView;private depthView!:GPUTextureView
   private sampler:GPUSampler[];private width=0;private height=0;private pixel=false
   private models=new Map<string,GMesh>();private terrain=new Map<string,GMesh>();private worker:Worker
-  private pending='';private serial=0;private configKey='';private alive=true;private candidates:{key:string;x:number;z:number;step:number;d:number}[]=[]
+  private pending='';private serial=0;private configKey='';private alive=true;private captureRequest?:{resolve:(b:Blob)=>void;reject:(e:unknown)=>void};private candidates:{key:string;x:number;z:number;step:number;d:number}[]=[]
   private viewKey='';private field=new Float32Array(72)
   private constructor(private canvas:HTMLCanvasElement,private device:GPUDevice,private context:GPUCanvasContext,onError:(s:string)=>void){
     const d=device,format=navigator.gpu.getPreferredCanvasFormat();context.configure({device,format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC})
@@ -144,9 +144,25 @@ export class Renderer {
     pass.setPipeline(this.clouds);pass.setBindGroup(0,this.uniformBind);pass.draw(3)
     pass.setPipeline(this.solid);pass.setBindGroup(0,this.sceneBind);submit(pass,false)
     pass.setPipeline(this.motes);pass.setBindGroup(0,this.uniformBind);pass.draw(3,Math.floor(85+state.storm*900+growth*100));pass.end()
-    const out=enc.beginRenderPass({colorAttachments:[{view:this.context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
-    out.setPipeline(this.finish);out.setBindGroup(0,this.postBind);out.draw(3);out.end();this.device.queue.submit([enc.finish()])
+    const swap=this.context.getCurrentTexture();const out=enc.beginRenderPass({colorAttachments:[{view:swap.createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]})
+    out.setPipeline(this.finish);out.setBindGroup(0,this.postBind);out.draw(3);out.end()
+    const capture=this.captureRequest;this.captureRequest=undefined
+    const stride=Math.ceil(this.canvas.width*4/256)*256
+    const readback=capture?this.device.createBuffer({size:stride*this.canvas.height,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ}):null
+    if(readback)enc.copyTextureToBuffer({texture:swap},{buffer:readback,bytesPerRow:stride},[this.canvas.width,this.canvas.height])
+    this.device.queue.submit([enc.finish()])
+    if(capture&&readback)this.encodeFrame(readback,this.canvas.width,this.canvas.height,stride).then(capture.resolve,capture.reject)
     this.stats={chunks:this.terrain.size,draws:draws.reduce((n,d)=>n+(+d.view)+(+d.shadow),3),instances:stream.length/8-1,triangles:draws.reduce((n,d)=>n+(d.view?d.m.count*d.n/3:0),0)}
+  }
+  capture(){return new Promise<Blob>((resolve,reject)=>{if(this.captureRequest){reject(Error('Capture already pending'));return}this.captureRequest={resolve,reject}})}
+  private async encodeFrame(buffer:GPUBuffer,w:number,h:number,stride:number){
+    try{await buffer.mapAsync(GPUMapMode.READ);const src=new Uint8Array(buffer.getMappedRange()),image=new ImageData(w,h)
+      const bgra=navigator.gpu.getPreferredCanvasFormat()==='bgra8unorm'
+      for(let y=0;y<h;y++){const row=src.subarray(y*stride,y*stride+w*4);image.data.set(row,y*w*4)}
+      if(bgra)for(let i=0;i<image.data.length;i+=4){const r=image.data[i];image.data[i]=image.data[i+2];image.data[i+2]=r}
+      // PNG encoding only. All image formation, including the optical pass, is on WebGPU.
+      const encoder=new OffscreenCanvas(w,h);encoder.getContext('2d')!.putImageData(image,0,0);return await encoder.convertToBlob({type:'image/png'})
+    }finally{buffer.destroy()}
   }
   dispose(){this.alive=false;this.worker.terminate();this.color?.destroy();this.depth?.destroy();this.shadow.destroy();this.instances.destroy();this.uniforms.destroy();for(const m of [...this.models.values(),...this.terrain.values()])dispose(m);this.context.unconfigure();this.device.destroy()}
 }

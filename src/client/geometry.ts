@@ -69,7 +69,7 @@ export function geometry(kind:Model,variant=0,low=false):Mesh{
       const a=j*2.4,r=j===0?0:rng()*(kind==='lumen'?1.65:1),x=Math.cos(a)*r,z=Math.sin(a)*r
       const h=(kind==='lumen'?.55:kind==='sac'?2.15:4.7)*(.55+rng()*.7), width=h*(kind==='sac'?.37:.18)
       const curve=(t:number):Vec=>[x+t*t*Math.cos(a+.4)*h*.19,h*t-.10,z+t*t*Math.sin(a+.4)*h*.19]
-      const radius=(t:number)=>width*(.12*(1-t)+.08+Math.sin(Math.PI*Math.max(0,(t-.41)/.59))**.78)
+      const radius=(t:number)=>width*(.12*(1-t)+.08+Math.max(0,Math.sin(Math.PI*Math.max(0,(t-.41)/.59)))**.78)
       sweep(b,14,S,kind==='lumen'?m.lumen:kind==='spore'?m.cloth:m.sac,curve,radius,.34,.81,V+j)
       if(!low)for(let k=0;k<7;k++){
         const theta=k*TAU/7
